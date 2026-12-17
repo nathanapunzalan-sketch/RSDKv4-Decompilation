@@ -36,8 +36,12 @@ jobs:
       - name: Build iOS dependencies & patch headers
         run: |
           mkdir -p dependencies/ios/include dependencies/ios/lib
-                    touch dependencies/ios/Data.rsdk
-                    touch RSDKv4/RetroGameLoop.cpp
+                              touch dependencies/ios/Data.rsdk
+          grep -oE '[A-Za-z0-9_./-]+\.(cpp|c|mm|m)' "RSDKv4 ios.xcodeproj/project.pbxproj" | while read -r f; do
+            [ ! -f "$f" ] && [ ! -f "RSDKv4/$f" ] && mkdir -p "RSDKv4/$(dirname "$f")" && touch "RSDKv4/$f"
+          done
+
+                    
 
 
           cmake -S SDL2-src -B build-sdl2 \
