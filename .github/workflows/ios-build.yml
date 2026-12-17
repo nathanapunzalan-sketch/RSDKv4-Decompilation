@@ -93,6 +93,7 @@ jobs:
             -scheme "RSDKv4" \
             -configuration Release \
             -sdk iphoneos \
+            -quiet \
             ARCHS=arm64 \
             HEADER_SEARCH_PATHS="\$(inherited) $PWD/RSDKv4 $PWD/RSDKv4/NativeObjects $PWD/dependencies/ios/include $PWD/dependencies/ios/include/SDL2 $PWD/dependencies/all/tinyxml2 $PWD/dependencies/all/asio/asio/include $PWD/dependencies/all/stb-image" \
             LIBRARY_SEARCH_PATHS="\$(inherited) $PWD/dependencies/ios/lib" \
