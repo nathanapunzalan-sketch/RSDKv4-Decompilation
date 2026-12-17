@@ -94,10 +94,10 @@ jobs:
             -configuration Release \
             -sdk iphoneos \
             ARCHS=arm64 \
-            HEADER_SEARCH_PATHS="$PWD/dependencies/ios/include $PWD/dependencies/ios/include/SDL2 $PWD/dependencies/all/tinyxml2 $PWD/dependencies/all/asio/asio/include $PWD/dependencies/all/stb-image" \
-            LIBRARY_SEARCH_PATHS="$PWD/dependencies/ios/lib" \
-            OTHER_LDFLAGS="-ltinyxml2" \
-            GCC_PREPROCESSOR_DEFINITIONS="RETRO_USE_HW_RENDER=0" \
+            HEADER_SEARCH_PATHS="\$(inherited) $PWD/RSDKv4 $PWD/RSDKv4/NativeObjects $PWD/dependencies/ios/include $PWD/dependencies/ios/include/SDL2 $PWD/dependencies/all/tinyxml2 $PWD/dependencies/all/asio/asio/include $PWD/dependencies/all/stb-image" \
+            LIBRARY_SEARCH_PATHS="\$(inherited) $PWD/dependencies/ios/lib" \
+            OTHER_LDFLAGS="\$(inherited) -lSDL2 -logg -lvorbis -lvorbisfile -ltinyxml2" \
+            GCC_PREPROCESSOR_DEFINITIONS="\$(inherited) RETRO_USE_HW_RENDER=0" \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
