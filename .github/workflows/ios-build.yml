@@ -36,7 +36,9 @@ jobs:
       - name: Build iOS dependencies & patch headers
         run: |
           mkdir -p dependencies/ios/include dependencies/ios/lib
-          touch dependencies/ios/Data.rsdk
+                    touch dependencies/ios/Data.rsdk
+                    touch RSDKv4/RetroGameLoop.cpp
+
 
           cmake -S SDL2-src -B build-sdl2 \
             -DCMAKE_SYSTEM_NAME=iOS \
