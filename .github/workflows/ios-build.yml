@@ -17,6 +17,7 @@ jobs:
           mkdir -p dependencies/ios
           touch dependencies/ios/Data.rsdk
           sed -i '' 's|#include <OpenGL/gl.h>|#include <OpenGLES/ES1/gl.h>|g' RSDKv4/RetroEngine.hpp
+          sed -i '' 's|#include <OpenGL/glext.h>|#include <OpenGLES/ES1/glext.h>|g' RSDKv4/RetroEngine.hpp
 
       - name: Build unsigned app
         run: |
