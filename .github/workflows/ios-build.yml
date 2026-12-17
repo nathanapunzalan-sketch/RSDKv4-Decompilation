@@ -12,6 +12,11 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Create placeholder Data.rsdk
+        run: |
+          mkdir -p dependencies/ios
+          touch dependencies/ios/Data.rsdk
+
       - name: Build unsigned app
         run: |
           xcodebuild -project "RSDKv4 ios.xcodeproj" \
