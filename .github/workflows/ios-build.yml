@@ -17,9 +17,8 @@ jobs:
           mkdir -p dependencies/ios/include dependencies/ios/lib
           touch dependencies/ios/Data.rsdk
 
-          # Build SDL2 for iOS
-          curl -L https://github.com | tar xz
-          cmake -S SDL2-2.28.5 -B build-sdl2 \
+          git clone --depth 1 --branch release-2.28.5 https://github.com SDL2-src
+          cmake -S SDL2-src -B build-sdl2 \
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
@@ -27,25 +26,23 @@ jobs:
             -DSDL_TEST=OFF
           cmake --build build-sdl2 --config Release
           mkdir -p dependencies/ios/include/SDL2
-          cp SDL2-2.28.5/include/*.h dependencies/ios/include/SDL2/
+          cp SDL2-src/include/*.h dependencies/ios/include/SDL2/
           find build-sdl2 -name "libSDL2*.a" -exec cp {} dependencies/ios/lib/libSDL2.a \;
 
-          # Build libogg for iOS
-          curl -L https://xiph.org | tar xz
-          cmake -S libogg-1.3.5 -B build-ogg \
+          git clone --depth 1 --branch v1.3.5 https://github.com ogg-src
+          cmake -S ogg-src -B build-ogg \
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
             -DBUILD_SHARED_LIBS=OFF
           cmake --build build-ogg --config Release
           mkdir -p dependencies/ios/include/ogg
-          cp libogg-1.3.5/include/ogg/*.h dependencies/ios/include/ogg/
+          cp ogg-src/include/ogg/*.h dependencies/ios/include/ogg/
           cp build-ogg/include/ogg/*.h dependencies/ios/include/ogg/
           find build-ogg -name "libogg.a" -exec cp {} dependencies/ios/lib/ \;
 
-          # Build libvorbis for iOS
-          curl -L https://xiph.org | tar xz
-          cmake -S libvorbis-1.3.7 -B build-vorbis \
+          git clone --depth 1 --branch v1.3.7 https://github.com vorbis-src
+          cmake -S vorbis-src -B build-vorbis \
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
@@ -54,10 +51,9 @@ jobs:
             -DOGG_LIBRARY="$PWD/dependencies/ios/lib/libogg.a"
           cmake --build build-vorbis --config Release
           mkdir -p dependencies/ios/include/vorbis
-          cp libvorbis-1.3.7/include/vorbis/*.h dependencies/ios/include/vorbis/
+          cp vorbis-src/include/vorbis/*.h dependencies/ios/include/vorbis/
           find build-vorbis -name "libvorbis*.a" -exec cp {} dependencies/ios/lib/ \;
 
-          # Patch desktop OpenGL headers for iOS
           sed -i '' 's|#include <OpenGL/gl.h>|#include <OpenGLES/ES1/gl.h>|g' RSDKv4/RetroEngine.hpp
           sed -i '' 's|#include <OpenGL/glext.h>|#include <OpenGLES/ES1/glext.h>|g' RSDKv4/RetroEngine.hpp
 
