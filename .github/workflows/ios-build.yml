@@ -12,10 +12,11 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Create placeholder Data.rsdk
+      - name: Prepare iOS build files
         run: |
           mkdir -p dependencies/ios
           touch dependencies/ios/Data.rsdk
+          sed -i '' 's|#include <OpenGL/gl.h>|#include <OpenGLES/ES1/gl.h>|g' RSDKv4/RetroEngine.hpp
 
       - name: Build unsigned app
         run: |
@@ -23,6 +24,7 @@ jobs:
             -scheme "RSDKv4" \
             -configuration Release \
             -sdk iphoneos \
+            GCC_PREPROCESSOR_DEFINITIONS="RETRO_USE_HW_RENDER=0" \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
