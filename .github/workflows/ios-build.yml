@@ -89,7 +89,7 @@ jobs:
 
           sed -i '' 's|#include <OpenGL/gl.h>|#include <OpenGLES/ES1/gl.h>|g' RSDKv4/RetroEngine.hpp
           sed -i '' 's|#include <OpenGL/glext.h>|#include <OpenGLES/ES1/glext.h>|g' RSDKv4/RetroEngine.hpp
-          sed -i '' 's|_EXT|_OES|g' RSDKv4/RetroEngine.hpp
+          sed -i '' 's|EXT|OES|g' RSDKv4/RetroEngine.hpp
           sed -i '' 's|RETRO_USE_HW_RENDER=1|RETRO_USE_HW_RENDER=0|g' "RSDKv4 ios.xcodeproj/project.pbxproj"
           sed -i '' 's|#define RETRO_USE_HW_RENDER 1|#define RETRO_USE_HW_RENDER 0|g' RSDKv4/RetroEngine.hpp
 
