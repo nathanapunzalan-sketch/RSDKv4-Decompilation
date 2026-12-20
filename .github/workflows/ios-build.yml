@@ -50,7 +50,8 @@ jobs:
           cmake --build build-sdl2 --config Release
           mkdir -p dependencies/ios/include/SDL2
           cp SDL2-src/include/*.h dependencies/ios/include/SDL2/
-          find build-sdl2 -name "libSDL2*.a" -exec cp {} dependencies/ios/lib/libSDL2.a \;
+          find build-sdl2 -name "libSDL2.a" -exec cp {} dependencies/ios/lib/libSDL2.a \;
+          find build-sdl2 -name "libSDL2main.a" -exec cp {} dependencies/ios/lib/libSDLmain.a \;
 
           cmake -S ogg-src -B build-ogg \
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
