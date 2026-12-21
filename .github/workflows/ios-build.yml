@@ -78,7 +78,8 @@ jobs:
           cp vorbis-src/include/vorbis/*.h dependencies/ios/include/vorbis/
           find build-vorbis -name "libvorbis*.a" -exec cp {} dependencies/ios/lib/ \;
 
-          mkdir -p dependencies/ios/lib/Ogg.framework dependencies/ios/lib/Vorbis.framework
+          mkdir -p dependencies/ios/lib/SDL2.framework dependencies/ios/lib/Ogg.framework dependencies/ios/lib/Vorbis.framework
+          cp dependencies/ios/lib/libSDL2.a dependencies/ios/lib/SDL2.framework/SDL2
           cp dependencies/ios/lib/libogg.a dependencies/ios/lib/Ogg.framework/Ogg
           cp dependencies/ios/lib/libvorbisfile.a dependencies/ios/lib/Vorbis.framework/Vorbis
 
