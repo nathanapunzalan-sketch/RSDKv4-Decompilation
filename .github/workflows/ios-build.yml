@@ -1,3 +1,4 @@
+
 name: Build iOS IPA
 
 on:
@@ -6,6 +7,7 @@ on:
 jobs:
   build:
     runs-on: macos-15-intel
+
     steps:
       - name: Checkout RSDKv4
         uses: actions/checkout@v4
@@ -37,6 +39,7 @@ jobs:
         run: |
           mkdir -p dependencies/ios/include dependencies/ios/lib
           touch dependencies/ios/Data.rsdk
+
           grep -oE '[A-Za-z0-9_./-]+\.(cpp|c|mm|m)' "RSDKv4 ios.xcodeproj/project.pbxproj" | while read -r f; do
             [ ! -f "$f" ] && [ ! -f "RSDKv4/$f" ] && mkdir -p "RSDKv4/$(dirname "$f")" && touch "RSDKv4/$f"
           done || true
@@ -47,7 +50,9 @@ jobs:
             -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
             -DBUILD_SHARED_LIBS=OFF \
             -DSDL_TEST=OFF
+
           cmake --build build-sdl2 --config Release
+
           mkdir -p dependencies/ios/include/SDL2
           cp SDL2-src/include/*.h dependencies/ios/include/SDL2/
           find build-sdl2 -name "libSDL2.a" -exec cp {} dependencies/ios/lib/libSDL2.a \;
@@ -59,7 +64,9 @@ jobs:
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
             -DBUILD_SHARED_LIBS=OFF
+
           cmake --build build-ogg --config Release
+
           mkdir -p dependencies/ios/include/ogg
           cp ogg-src/include/ogg/*.h dependencies/ios/include/ogg/
           cp build-ogg/include/ogg/*.h dependencies/ios/include/ogg/
@@ -73,12 +80,17 @@ jobs:
             -DBUILD_SHARED_LIBS=OFF \
             -DOGG_INCLUDE_DIR="$PWD/dependencies/ios/include" \
             -DOGG_LIBRARY="$PWD/dependencies/ios/lib/libogg.a"
+
           cmake --build build-vorbis --config Release
+
           mkdir -p dependencies/ios/include/vorbis
           cp vorbis-src/include/vorbis/*.h dependencies/ios/include/vorbis/
           find build-vorbis -name "libvorbis*.a" -exec cp {} dependencies/ios/lib/ \;
 
-          mkdir -p dependencies/ios/lib/SDL2.framework dependencies/ios/lib/Ogg.framework dependencies/ios/lib/Vorbis.framework
+          mkdir -p dependencies/ios/lib/SDL2.framework
+          mkdir -p dependencies/ios/lib/Ogg.framework
+          mkdir -p dependencies/ios/lib/Vorbis.framework
+
           cp dependencies/ios/lib/libSDL2.a dependencies/ios/lib/SDL2.framework/SDL2
           cp dependencies/ios/lib/libogg.a dependencies/ios/lib/Ogg.framework/Ogg
           cp dependencies/ios/lib/libvorbisfile.a dependencies/ios/lib/Vorbis.framework/Vorbis
@@ -90,36 +102,80 @@ jobs:
             -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
             -DBUILD_SHARED_LIBS=OFF \
             -Dtinyxml2_BUILD_TESTING=OFF
+
           cmake --build build-tinyxml2 --config Release
+
           find build-tinyxml2 -name "libtinyxml2*.a" -exec cp {} dependencies/ios/lib/libtinyxml2.a \;
 
+          # FIX: Correct Apple iOS platform detection
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("RSDKv4/RetroEngine.hpp")
+          s = p.read_text()
+
+          if "#include <TargetConditionals.h>" not in s:
+              if "#include <cmath>" not in s:
+                  raise SystemExit("ERROR: Could not find cmath include")
+              s = s.replace(
+                  "#include <cmath>",
+                  "#include <cmath>\n#if defined(__APPLE__)\n#include <TargetConditionals.h>\n#endif",
+                  1
+              )
+
+          if "#if __IPHONEOS__" not in s:
+              raise SystemExit("ERROR: Could not find __IPHONEOS__ platform check")
+
+          s = s.replace("#if __IPHONEOS__", "#if TARGET_OS_IOS", 1)
+
+          p.write_text(s)
+          print("SUCCESS: RSDKv4 iOS platform detection patched.")
+          PY
+
+          # Patch OpenGL headers
           sed -i '' 's|#include <OpenGL/gl.h>|#include <OpenGLES/ES1/gl.h>|g' RSDKv4/RetroEngine.hpp
           sed -i '' 's|#include <OpenGL/glext.h>|#include <OpenGLES/ES1/glext.h>|g' RSDKv4/RetroEngine.hpp
-          sed -i '' 's|EXT|OES|g' RSDKv4/RetroEngine.hpp
+
+          # Disable hardware rendering
           sed -i '' 's|RETRO_USE_HW_RENDER=1|RETRO_USE_HW_RENDER=0|g' "RSDKv4 ios.xcodeproj/project.pbxproj"
           sed -i '' 's|#define RETRO_USE_HW_RENDER 1|#define RETRO_USE_HW_RENDER 0|g' RSDKv4/RetroEngine.hpp
 
-          # Compile any newer RSDKv4 .cpp files missing from the old Xcode project
+          # Compile additional RSDKv4 source files
           mkdir -p build-extra
+
           SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
           EXTRA_INCLUDES=$(find "$PWD/RSDKv4" "$PWD/dependencies/ios" -type d -exec printf -- '-I%s ' {} +)
+
           for src in RSDKv4/*.cpp RSDKv4/NativeObjects/*.cpp; do
             base=$(basename "$src")
+
             if ! grep -q "$base" "RSDKv4 ios.xcodeproj/project.pbxproj"; then
               xcrun --sdk iphoneos clang++ -c "$src" -o "build-extra/${base}.o" \
-                -arch arm64 -isysroot "$SDK_PATH" -mios-version-min=13.0 -std=c++17 \
-                -DRETRO_USE_HW_RENDER=0 -DGLES_SILENCE_DEPRECATION=1 \
+                -arch arm64 \
+                -isysroot "$SDK_PATH" \
+                -mios-version-min=13.0 \
+                -std=c++17 \
+                -DRETRO_USE_HW_RENDER=0 \
+                -DGLES_SILENCE_DEPRECATION=1 \
                 $EXTRA_INCLUDES \
-                -I"$PWD/dependencies/ios/include" -I"$PWD/dependencies/ios/include/SDL2" \
-                -I"$PWD/dependencies/all/tinyxml2" -I"$PWD/dependencies/all/asio/asio/include" \
+                -I"$PWD/dependencies/ios/include" \
+                -I"$PWD/dependencies/ios/include/SDL2" \
+                -I"$PWD/dependencies/all/tinyxml2" \
+                -I"$PWD/dependencies/all/asio/asio/include" \
                 -I"$PWD/dependencies/all/stb-image"
             fi
           done
+
           if ls build-extra/*.o 1> /dev/null 2>&1; then
             ar rcs dependencies/ios/lib/libRSDKv4Extra.a build-extra/*.o
           else
             touch build-extra/empty.c
-            xcrun --sdk iphoneos clang -c build-extra/empty.c -o build-extra/empty.o -arch arm64 -isysroot "$SDK_PATH" -mios-version-min=13.0
+            xcrun --sdk iphoneos clang -c build-extra/empty.c \
+              -o build-extra/empty.o \
+              -arch arm64 \
+              -isysroot "$SDK_PATH" \
+              -mios-version-min=13.0
+
             ar rcs dependencies/ios/lib/libRSDKv4Extra.a build-extra/empty.o
           fi
 
